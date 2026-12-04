@@ -2,7 +2,7 @@
 STORY STUDIO - kantor virtual AI gratis untuk Page Facebook luar negeri (bahasa Inggris)
 
 Meniru cara kerja bot Bumi Terkini & YH Short Misteri, tapi untuk penonton luar negeri:
-  NICHE=karma   -> kisah karma / revenge (Page "Karma Came Knocking")
+  NICHE=karma   -> kisah karma / revenge (Page "Karma Never Misses")
   NICHE=creepy  -> cerita horor / creepy pendek
 
 Karyawan AI:
