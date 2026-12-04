@@ -4,8 +4,8 @@ Bot Reels AI otomatis untuk 2 Page Facebook luar negeri (bahasa Inggris):
 
 | Bot | Niche | Gaya visual bawaan | Workflow |
 |---|---|---|---|
-| Karma | kisah karma / instant justice (Page "Karma Came Knocking") | comic book | `studio-karma.yml` |
-| Creepy | cerita horor / creepy pendek | sinematik | `studio-creepy.yml` |
+| Karma | kisah karma / instant justice (Page "Karma Never Misses") | comic book | `studio-karma.yml` |
+| Creepy | cerita horor / creepy pendek (Page "Creepy Tales After Dark") | sinematik | `studio-creepy.yml` |
 
 Cara kerjanya sama dengan bot Bumi Terkini & YH Short Misteri. Tema video: **hijau zamrud + emas**.
 
@@ -16,10 +16,10 @@ Cara kerjanya sama dengan bot Bumi Terkini & YH Short Misteri. Tema video: **hij
 | `GEMINI_API_KEY` | kunci dari Google AI Studio (akun baru) |
 | `CF_ACCOUNT_ID` | Account ID Cloudflare (akun baru) |
 | `CF_API_TOKEN` | token Cloudflare dengan izin Workers AI |
-| `FB_PAGE_ID_KARMA` | ID Page Karma Came Knocking |
-| `FB_PAGE_TOKEN_KARMA` | token Page permanen Karma Came Knocking |
-| `FB_PAGE_ID_CREEPY` | ID Page horor |
-| `FB_PAGE_TOKEN_CREEPY` | token Page permanen Page horor |
+| `FB_PAGE_ID_KARMA` | ID Page Karma Never Misses |
+| `FB_PAGE_TOKEN_KARMA` | token Page permanen Karma Never Misses |
+| `FB_PAGE_ID_CREEPY` | ID Page Creepy Tales After Dark |
+| `FB_PAGE_TOKEN_CREEPY` | token Page permanen Creepy Tales After Dark |
 
 Opsional, kalau kuota gratis kurang: `GEMINI_API_KEY_KARMA`, `GEMINI_API_KEY_CREEPY`,
 `CF_ACCOUNT_ID_KARMA` + `CF_API_TOKEN_KARMA`, `CF_ACCOUNT_ID_CREEPY` + `CF_API_TOKEN_CREEPY`.
@@ -36,7 +36,7 @@ Kalau diisi, kunci khusus ini dipakai menggantikan kunci umum.
 | `SUARA_GEMINI_KARMA` / `SUARA_GEMINI_CREEPY` | `Orus` / `Charon` | suara narator Gemini (bawaan sudah pria) |
 | `TATA_LETAK_KARMA` / `TATA_LETAK_CREEPY` | `bingkai` / `kotak` | bawaan: Karma = `bingkai` (bingkai emas, judul serif di tengah atas), Creepy = `kotak` (label emas + judul berkotak di kiri atas) |
 | `HOOK_TENGAH_KARMA` / `HOOK_TENGAH_CREEPY` | `ya` | teks besar di tengah 3 detik pertama. Bawaan **mati** |
-| `NAMA_PAGE_KARMA` / `NAMA_PAGE_CREEPY` | `Karma Came Knocking` | tampil kecil di bawah video (opsional) |
+| `NAMA_PAGE_KARMA` / `NAMA_PAGE_CREEPY` | `Karma Never Misses` | tampil kecil di bawah video (opsional) |
 | `SUARA` | `en-US-ChristopherNeural` | suara cadangan edge-tts (bawaan sudah pria) |
 
 ## 3. Logo (opsional)
