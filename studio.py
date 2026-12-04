@@ -249,11 +249,12 @@ def tanya_gemini(perintah, json_mode=True, suhu=0.9):
             body["generationConfig"]["responseMimeType"] = "application/json"
         for percobaan in range(3):
             try:
-                r = requests.post(url, json=body, headers=KEPALA_GEMINI, timeout=120)
+                # batas tunggu 60 detik: kalau server Gemini macet, cepat pindah ke model lain
+                r = requests.post(url, json=body, headers=KEPALA_GEMINI, timeout=60)
             except requests.RequestException as e:
+                log(f"  Model {model} tidak menjawab ({type(e).__name__}), pindah ke model lain...")
                 catatan.append(f"{model}: koneksi gagal ({e})")
-                time.sleep(5)
-                continue
+                break
             if r.status_code == 200:
                 data = r.json()
                 try:
@@ -287,8 +288,12 @@ def tanya_gemini(perintah, json_mode=True, suhu=0.9):
                 time.sleep(30)
                 continue
             if r.status_code in (500, 503):
-                log(f"  Server Gemini sibuk ({r.status_code}), tunggu 15 detik...")
-                time.sleep(15)
+                if percobaan >= 1:
+                    log(f"  Model {model} masih sibuk ({r.status_code}), pindah ke model lain...")
+                    catatan.append(f"{model}: sibuk ({r.status_code})")
+                    break
+                log(f"  Server Gemini sibuk ({r.status_code}), tunggu 10 detik...")
+                time.sleep(10)
                 continue
             if r.status_code in (401, 403) and ("API key" in pesan or "UNAUTHENTICATED" in pesan
                                                  or "ACCESS_TOKEN" in pesan or "PERMISSION" in pesan):
