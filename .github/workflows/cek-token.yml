@@ -1,0 +1,112 @@
+name: Cek Token
+
+# Menguji semua kunci/token TANPA menampilkan isinya. Hasil muncul di halaman ringkasan run.
+on:
+  workflow_dispatch:
+
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Uji semua token
+        env:
+          GEMINI_UMUM: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_KARMA: ${{ secrets.GEMINI_API_KEY_KARMA }}
+          GEMINI_CREEPY: ${{ secrets.GEMINI_API_KEY_CREEPY }}
+          CF_ACC_UMUM: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_TOK_UMUM: ${{ secrets.CF_API_TOKEN }}
+          CF_ACC_KARMA: ${{ secrets.CF_ACCOUNT_ID_KARMA }}
+          CF_TOK_KARMA: ${{ secrets.CF_API_TOKEN_KARMA }}
+          CF_ACC_CREEPY: ${{ secrets.CF_ACCOUNT_ID_CREEPY }}
+          CF_TOK_CREEPY: ${{ secrets.CF_API_TOKEN_CREEPY }}
+          FB_ID_KARMA: ${{ secrets.FB_PAGE_ID_KARMA }}
+          FB_TOK_KARMA: ${{ secrets.FB_PAGE_TOKEN_KARMA }}
+          FB_ID_CREEPY: ${{ secrets.FB_PAGE_ID_CREEPY }}
+          FB_TOK_CREEPY: ${{ secrets.FB_PAGE_TOKEN_CREEPY }}
+        shell: python
+        run: |
+          import json, os, time, urllib.request, urllib.error
+
+          def ambil(url, headers=None):
+              req = urllib.request.Request(url, headers=headers or {})
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      return r.status, json.loads(r.read().decode() or "{}")
+              except urllib.error.HTTPError as e:
+                  try:
+                      return e.code, json.loads(e.read().decode() or "{}")
+                  except Exception:
+                      return e.code, {}
+              except Exception as e:
+                  return 0, {"error": str(e)}
+
+          hasil = []
+
+          def gemini(label, key):
+              if not key:
+                  return hasil.append((label, "⚪", "secret belum diisi"))
+              st, js = ambil("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",
+                             {"x-goog-api-key": key})
+              if st == 200:
+                  hasil.append((label, "✅", "kunci Gemini aktif"))
+              else:
+                  pesan = (js.get("error") or {}).get("message", "") if isinstance(js.get("error"), dict) else str(js)[:120]
+                  hasil.append((label, "❌", f"ditolak ({st}) {pesan[:150]}"))
+
+          def cloudflare(label, acc, tok):
+              if not tok or not acc:
+                  return hasil.append((label, "⚪", "Account ID / token belum diisi"))
+              st2, js2 = ambil(f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/models/search?per_page=1",
+                               {"Authorization": f"Bearer {tok}"})
+              if st2 == 200 and js2.get("success"):
+                  hasil.append((label, "✅", "token aktif & Account ID cocok (Workers AI bisa dipakai)"))
+              else:
+                  hasil.append((label, "❌", f"token salah, Account ID salah, atau izin Workers AI kurang ({st2})"))
+
+          def facebook(label, pid, tok):
+              if not tok or not pid:
+                  return hasil.append((label, "⚪", "Page ID / token belum diisi"))
+              st, me = ambil(f"https://graph.facebook.com/me?fields=id,name&access_token={tok}")
+              if st != 200:
+                  pesan = (me.get("error") or {}).get("message", "")
+                  return hasil.append((label, "❌", f"token tidak valid / kedaluwarsa: {pesan[:160]}"))
+              st2, dbg = ambil(f"https://graph.facebook.com/debug_token?input_token={tok}&access_token={tok}")
+              d = (dbg or {}).get("data") or {}
+              exp = d.get("expires_at")
+              if exp in (0, None) and d.get("type") == "PAGE":
+                  kadaluarsa = "tidak pernah kedaluwarsa"
+              elif exp:
+                  kadaluarsa = "kedaluwarsa " + time.strftime("%d-%m-%Y %H:%M UTC", time.gmtime(exp))
+              else:
+                  kadaluarsa = "masa berlaku tidak diketahui"
+              izin = set(d.get("scopes") or [])
+              kurang = {"pages_manage_posts", "pages_read_engagement", "pages_show_list"} - izin if izin else set()
+              jenis = d.get("type") or "?"
+              cocok = me.get("id") == pid
+              tanda = "✅" if cocok and not kurang and jenis == "PAGE" else "⚠️"
+              catatan = (f"Atas nama: {me.get('name')} · jenis token: {jenis} · {kadaluarsa}"
+                         + ("" if cocok else " · PERHATIAN: token ini bukan token Page (bot menukarnya otomatis saat posting)")
+                         + (f" · izin kurang: {', '.join(sorted(kurang))}" if kurang else ""))
+              hasil.append((label, tanda, catatan))
+
+          e = os.environ.get
+          gemini("Gemini – umum (dipakai kedua Page)", e("GEMINI_UMUM"))
+          if e("GEMINI_KARMA"):
+              gemini("Gemini – khusus Karma", e("GEMINI_KARMA"))
+          if e("GEMINI_CREEPY"):
+              gemini("Gemini – khusus Creepy", e("GEMINI_CREEPY"))
+          cloudflare("Cloudflare – umum (dipakai kedua Page)", e("CF_ACC_UMUM"), e("CF_TOK_UMUM"))
+          if e("CF_TOK_KARMA"):
+              cloudflare("Cloudflare – khusus Karma", e("CF_ACC_KARMA"), e("CF_TOK_KARMA"))
+          if e("CF_TOK_CREEPY"):
+              cloudflare("Cloudflare – khusus Creepy", e("CF_ACC_CREEPY"), e("CF_TOK_CREEPY"))
+          facebook("Facebook – Karma Came Knocking", e("FB_ID_KARMA"), e("FB_TOK_KARMA"))
+          facebook("Facebook – Page Creepy", e("FB_ID_CREEPY"), e("FB_TOK_CREEPY"))
+
+          baris = ["## Hasil cek token", "", "| Token | Status | Keterangan |", "|---|---|---|"]
+          baris += [f"| {a} | {b} | {c} |" for a, b, c in hasil]
+          teks = "\n".join(baris)
+          print(teks)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write(teks + "\n")
