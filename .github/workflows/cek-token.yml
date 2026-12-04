@@ -101,8 +101,8 @@ jobs:
               cloudflare("Cloudflare – khusus Karma", e("CF_ACC_KARMA"), e("CF_TOK_KARMA"))
           if e("CF_TOK_CREEPY"):
               cloudflare("Cloudflare – khusus Creepy", e("CF_ACC_CREEPY"), e("CF_TOK_CREEPY"))
-          facebook("Facebook – Karma Came Knocking", e("FB_ID_KARMA"), e("FB_TOK_KARMA"))
-          facebook("Facebook – Page Creepy", e("FB_ID_CREEPY"), e("FB_TOK_CREEPY"))
+          facebook("Facebook – Karma Never Misses", e("FB_ID_KARMA"), e("FB_TOK_KARMA"))
+          facebook("Facebook – Creepy Tales After Dark", e("FB_ID_CREEPY"), e("FB_TOK_CREEPY"))
 
           baris = ["## Hasil cek token", "", "| Token | Status | Keterangan |", "|---|---|---|"]
           baris += [f"| {a} | {b} | {c} |" for a, b, c in hasil]
