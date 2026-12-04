@@ -1,0 +1,120 @@
+name: Story Studio Creepy
+
+on:
+  # Tombol manual "Run workflow" di tab Actions
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "uji = buat video saja (tidak diposting), posting = langsung posting ke Page"
+        required: true
+        default: "uji"
+        type: choice
+        options:
+          - uji
+          - posting
+  # JADWAL OTOMATIS (waktu GitHub = UTC, WIB = UTC + 7, ET = jam New York)
+  # Diatur supaya tayang di jam ramai penonton Amerika (jadwal GitHub biasanya telat ~1,5-2 jam).
+  # Berapa slot yang benar-benar posting diatur variabel POST_PER_HARI_CREEPY (bawaan: 0 = mati).
+  schedule:
+    - cron: "45 0 * * *"  # slot 1: jadwal 07:45 WIB -> tayang ~9.30 malam ET (Amerika)
+    - cron: "45 2 * * *"  # slot 2: jadwal 09:45 WIB -> tayang ~11.30 malam ET
+    - cron: "45 22 * * *"  # slot 3: jadwal 05:45 WIB -> tayang ~7.30 malam ET
+    - cron: "45 15 * * *"  # slot 4: jadwal 22:45 WIB -> tayang ~12.30 siang ET
+
+permissions:
+  contents: write
+
+concurrency:
+  group: story-studio-creepy
+  cancel-in-progress: false
+
+jobs:
+  buat-reels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Cek jatah posting hari ini
+        id: jatah
+        env:
+          JADWAL: ${{ github.event.schedule }}
+          BATAS: ${{ vars.POST_PER_HARI_CREEPY }}
+        run: |
+          BATAS="${BATAS:-0}"
+          case "$JADWAL" in
+            "45 0 * * *") SLOT=1 ;;
+            "45 2 * * *") SLOT=2 ;;
+            "45 22 * * *") SLOT=3 ;;
+            "45 15 * * *") SLOT=4 ;;
+            *) SLOT=0 ;;   # dijalankan manual
+          esac
+          if [ "$SLOT" -le "$BATAS" ]; then
+            echo "jalan=ya" >> "$GITHUB_OUTPUT"
+            echo "Slot $SLOT, batas $BATAS per hari: JALAN"
+          else
+            echo "jalan=tidak" >> "$GITHUB_OUTPUT"
+            echo "Slot $SLOT melebihi batas $BATAS per hari: dilewati"
+          fi
+
+      - name: Ambil isi gudang
+        if: steps.jatah.outputs.jalan == 'ya'
+        uses: actions/checkout@v4
+
+      - name: Siapkan Python
+        if: steps.jatah.outputs.jalan == 'ya'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Pasang alat (ffmpeg, font, suara, penyelaras subtitle)
+        if: steps.jatah.outputs.jalan == 'ya'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install -q requests pillow numpy edge-tts faster-whisper
+
+      - name: Jalankan kantor virtual AI
+        if: steps.jatah.outputs.jalan == 'ya'
+        env:
+          MODE: ${{ github.event.inputs.mode || 'posting' }}
+          NICHE: creepy
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY_CREEPY || secrets.GEMINI_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID_CREEPY || secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN_CREEPY || secrets.CF_API_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID_CREEPY }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN_CREEPY }}
+          LOGO: logo_creepy.png
+          NAMA_PAGE: ${{ vars.NAMA_PAGE_CREEPY }}
+          WATERMARK: ${{ vars.WATERMARK_CREEPY }}
+          MESIN_SUARA: ${{ vars.MESIN_SUARA }}
+          SUARA_GEMINI: ${{ vars.SUARA_GEMINI_CREEPY }}
+          SUARA: ${{ vars.SUARA }}
+          MODEL_WHISPER: ${{ vars.MODEL_WHISPER }}
+          GAYA_VISUAL: ${{ vars.GAYA_VISUAL_CREEPY }}
+          DURASI_DETIK: ${{ vars.DURASI_DETIK_CREEPY }}
+          TATA_LETAK: ${{ vars.TATA_LETAK_CREEPY }}
+          HOOK_TENGAH: ${{ vars.HOOK_TENGAH_CREEPY }}
+        run: python studio.py
+
+      - name: Simpan hasil untuk dicek
+        if: always() && steps.jatah.outputs.jalan == 'ya'
+        uses: actions/upload-artifact@v4
+        with:
+          name: hasil-creepy
+          path: |
+            hasil/video_final.mp4
+            hasil/caption.txt
+            hasil/naskah.json
+          retention-days: 2
+          if-no-files-found: ignore
+
+      - name: Catat riwayat judul (supaya tidak mengulang kisah)
+        if: success() && steps.jatah.outputs.jalan == 'ya'
+        run: |
+          if [ -f riwayat_creepy.json ] && [ -n "$(git status --porcelain riwayat_creepy.json)" ]; then
+            git config user.name "story-studio-bot"
+            git config user.email "bot@users.noreply.github.com"
+            git add riwayat_creepy.json
+            git commit -m "Catat riwayat Reels creepy"
+            git pull --rebase -q || true
+            git push
+          fi
