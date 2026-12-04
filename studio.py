@@ -1,6 +1,4 @@
-# tes
-baris2
-    indent"""
+"""
 STORY STUDIO - kantor virtual AI gratis untuk Page Facebook luar negeri (bahasa Inggris)
 
 Meniru cara kerja bot Bumi Terkini & YH Short Misteri, tapi untuk penonton luar negeri:
