@@ -269,11 +269,15 @@ def tanya_gemini(perintah, json_mode=True, suhu=0.9):
                 try:
                     hasil = json.loads(teks)
                 except json.JSONDecodeError:
-                    cocok = re.search(r"\{.*\}", teks, re.S)
-                    if not cocok:
+                    # kadang ada teks/JSON tambahan di belakang: ambil objek JSON pertama saja
+                    awal = teks.find("{")
+                    try:
+                        hasil, _ = json.JSONDecoder().raw_decode(teks[awal:]) if awal >= 0 else (None, 0)
+                    except json.JSONDecodeError:
+                        hasil = None
+                    if not isinstance(hasil, dict):
                         catatan.append(f"{model}: jawaban bukan JSON")
                         continue
-                    hasil = json.loads(cocok.group(0))
                 if _model_aktif != model:
                     log(f"  (memakai model {model})")
                 _model_aktif = model
