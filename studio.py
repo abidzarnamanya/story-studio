@@ -160,9 +160,10 @@ GAYA_VISUAL = (os.environ.get("GAYA_VISUAL", "").strip().lower()
 if GAYA_VISUAL not in ("komik", "sinematik", "ilustrasi", "miniatur"):
     GAYA_VISUAL = "komik"
 LAYAR_PENUH = True  # semua gaya memakai tata letak layar penuh (gambar memenuhi layar)
-# Gambar berganti lebih sering (sekitar tiap 5 detik) untuk gaya komik & sinematik.
+# Gambar berganti sekitar tiap 8 detik untuk gaya komik & sinematik.
+# (Dulu tiap 5 detik = 16 gambar per video: jatah gratis Cloudflare habis sebelum posting terakhir hari itu.)
 if GAYA_VISUAL in ("komik", "sinematik"):
-    ADEGAN_MIN = max(8, min(round(DURASI / 5), 16))
+    ADEGAN_MIN = max(6, min(round(DURASI / 8), 12))
     ADEGAN_MAKS = ADEGAN_MIN + 1
     TEKS_ADEGAN = (f"{ADEGAN_MIN} or {ADEGAN_MAKS} scenes (the picture changes every scene, "
                    "so keep each scene to 1-2 sentences)")
@@ -523,6 +524,9 @@ def gambar_cadangan(path):
 
 
 GAMBAR_CADANGAN_DIPAKAI = 0
+GAMBAR_JADI = []          # gambar AI yang sudah berhasil dibuat untuk video ini
+MIN_GAMBAR_ULANG = 4      # kalau jatah habis di tengah video, minimal sekian gambar jadi boleh dipakai ulang
+GAMBAR_JADI_ULANG = []
 
 
 def karyawan_ilustrator(prompt, path):
@@ -541,8 +545,17 @@ def karyawan_ilustrator(prompt, path):
         if hasil == "ok":
             if label != "gaya utama":
                 log(f"  (gambar dibuat dengan {label})")
+            GAMBAR_JADI.append(path)
             return
         if hasil == "kuota":
+            if len(GAMBAR_JADI) >= MIN_GAMBAR_ULANG:
+                # Jatah habis di tengah video: pakai ulang gambar yang sudah jadi supaya tetap bisa posting.
+                import shutil
+                sumber = GAMBAR_JADI[len(GAMBAR_JADI_ULANG) % len(GAMBAR_JADI)]
+                GAMBAR_JADI_ULANG.append(path)
+                shutil.copyfile(sumber, path)
+                log(f"  Jatah gambar Cloudflare habis, adegan ini memakai ulang {os.path.basename(sumber)}.")
+                return
             sys.exit("[BERHENTI] Jatah gambar gratis Cloudflare hari ini sudah habis "
                      "(pulih tiap jam 07.00 WIB). Tidak ada yang diposting.")
         if hasil == "gagal":
